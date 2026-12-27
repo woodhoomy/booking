@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Woodhoo 木工教学工坊</title>
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/htm@3.1.1/dist/htm.umd.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<style>
+html,body,#root{height:100%;margin:0;background:#151a24;overflow:hidden;font-family:system-ui,-apple-system,"PingFang SC","Noto Sans SC",sans-serif}
+canvas{display:block;touch-action:none}
+.glass{background:rgba(30,26,22,.55);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,230,190,.18)}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+/* ============ 可修改配置 CONFIG：店名 / 课程 / WhatsApp / DuitNow ============ */
+const SHOP={
+  name:"Woodhoo",
+  slogan:"不完美但完成，胜过完美却从未开始",
+  sloganEn:"Imperfect but done beats perfect but never started",
+  whatsapp:"601176300555",            // 店家 WhatsApp（国家码+号码，无 + 号）
+  address:"Johor Bahru, Johor, Malaysia",   // 请改成真实地址
+  mapsUrl:"https://www.google.com/maps/search/?api=1&query=Johor+Bahru",
+  hours:[["周二 – 周五","Tue – Fri","10:00 – 18:00","10:00 – 18:00"],["周六 – 周日","Sat – Sun","09:00 – 19:00","09:00 – 19:00"],["周一","Mon","休息","Closed"]],
+  music:"",qr:""                              // 填入 DuitNow QR 图片网址即可替换占位二维码
+};
+// unit: "p"=每人 / per person, "g"=每组 / per pair ；en 为英文版本
+const COURSES=[
+ {id:1,title:"悬浮花园",hours:"3 小时",level:1,tag:"适合新手",price:168,extra:80,unit:"p",inc:"原木板材、壁挂五金、砂纸与木蜡油、导师全程指导",img:"",
+  en:{title:"Floating Garden",hours:"3 hours",tag:"Beginner friendly",inc:"Timber boards, wall-mount hardware, sandpaper & wood wax, full instructor guidance"}},
+ {id:2,title:"林间书桌",hours:"6 小时",level:3,tag:"进阶体验",price:388,extra:80,unit:"p",inc:"实木桌面与桌腿、榫接工具使用、木胶与砂磨耗材、成品带走",img:"",
+  en:{title:"Woodland Desk",hours:"6 hours",tag:"Advanced",inc:"Solid-wood top & legs, joinery tools, wood glue & sanding supplies, take your desk home"}},
+ {id:3,title:"小小画廊",hours:"3.5 小时",level:2,tag:"中级体验",price:228,extra:80,unit:"p",inc:"相框木料、背板与挂件、砂磨与木蜡油、导师全程指导",img:"",
+  en:{title:"Little Gallery",hours:"3.5 hours",tag:"Intermediate",inc:"Frame timber, backing boards & hangers, sanding & wood wax, full instructor guidance"}},
+ {id:4,title:"收纳长凳",hours:"6 小时",level:3,tag:"进阶体验",price:468,extra:80,unit:"p",inc:"实木板材、铰链与螺丝、木胶与砂磨耗材、成品带走",img:"",
+  en:{title:"Storage Bench",hours:"6 hours",tag:"Advanced",inc:"Solid-wood panels, hinges & screws, wood glue & sanding supplies, take your bench home"}}
+];
+const LBL={"奶牛猫 · 摸摸我":"Cow cat · pet me","工具墙 · 木工工具":"Tool wall · workshop tools","教学长桌 · 点击预约":"Teaching bench · tap to book","悬浮花园 · 体验课 1":"Floating Garden · Class 1","林间书桌 · 体验课 2":"Woodland Desk · Class 2","小小画廊 · 体验课 3":"Little Gallery · Class 3","收纳长凳 · 体验课 4":"Storage Bench · Class 4"};
+const I={
+ zh:{tAll:"木工体验课程",tForm:"预约报名",tPay:"付款与确认",back:"← 全部课程",inc:"📦 包含：",qP:"预约人数",qG:"预约组数",date:"期望上课日期",slot:"时段",am:"上午场",pm:"下午场",total:"合计",book:"预约报名",needDate:"请选择期望上课日期",s1:"① DuitNow 扫码付款",s2:"② 上传付款凭证",s3:"③ 发送给店家",pick:"点击选择截图 / PDF",send:"WhatsApp 发送预约信息",hint:"若 WhatsApp 未自动附上凭证，请在聊天窗口手动添加刚才的付款截图。",more:"+ 继续选课",qrNote:"占位二维码 · 请在 SHOP.qr 填入真实 DuitNow QR",hoursBtn:"🕒 营业时间与地址",sched:"📅 全部课程表",pend:"🛒 待付款 1",v1:"工坊外观",v2:"进店看作品",v3:"参观工作台",cta:"木工体验课程",info:"营业时间与地址",maps:"Google Maps 导航",img:"🪵 课程图片占位",u:{p:"人",g:"组"},per:{p:"人",g:"组"},course:"课程",ppl:"人数",dt:"日期",sl:"时段",pr:"总价",head:"课程预约",done:"已附上付款凭证，麻烦确认，谢谢！",wx:"切换天气",mu:"背景音乐",cat:["喵~ ♥","呼噜呼噜…","喵呜！","(蹭蹭)"],corp:"🏢 团建 / 企业活动",cTitle:"团建与企业活动",cDesc:"公司团建、部门活动、客户体验日、品牌联名……我们可定制木作工作坊，欢迎 WhatsApp 咨询报价。",cPts:["可到店举办，人数与场次可商量","定制作品：杯垫 / 托盘 / 小板凳 / 公司 Logo 刻字","可安排茶点、合影与活动报价单"],cCo:"公司 / 团队名称",cN:"预计人数",cD:"期望日期",cEvT:"活动类型",cEvs:["团队建设","企业活动","客户体验日","其他"],cNote:"其他需求（预算、主题、时间…）",cSend:"WhatsApp 咨询报价",cMsgHead:"团建 / 企业活动咨询",qPc:"作品件数（每人一件）",exL:"同伴加人",exU:"/ 位",exN:"每件作品最多 2 人共同制作",pp:"人",pcs:"件作品",dog:["汪汪！","(摇尾巴)","汪呜~ ♥","嗷呜！"],lang:"EN"},
+ en:{tAll:"Woodworking Classes",tForm:"Book a Class",tPay:"Payment & Confirmation",back:"← All classes",inc:"📦 Includes: ",qP:"Number of people",qG:"Number of pairs",date:"Preferred date",slot:"Time slot",am:"Morning",pm:"Afternoon",total:"Total",book:"Book Now",needDate:"Please choose a preferred date",s1:"① Pay via DuitNow QR",s2:"② Upload payment slip",s3:"③ Send to the studio",pick:"Tap to choose screenshot / PDF",send:"Send booking via WhatsApp",hint:"If the slip isn't attached automatically, please add your payment screenshot in the WhatsApp chat.",more:"+ Browse more classes",qrNote:"Placeholder QR · set SHOP.qr to your real DuitNow QR",hoursBtn:"🕒 Hours & Address",sched:"📅 All Classes",pend:"🛒 Awaiting payment 1",v1:"Studio Exterior",v2:"Step Inside",v3:"Workpieces",cta:"Woodworking Classes",info:"Opening Hours & Address",maps:"Open in Google Maps",img:"🪵 Class photo placeholder",u:{p:"pax",g:"pair(s)"},per:{p:"person",g:"pair"},course:"Class",ppl:"Guests",dt:"Date",sl:"Slot",pr:"Total",head:"Class Booking",done:"Payment slip attached — please confirm, thank you!",wx:"Toggle weather",mu:"Music",cat:["Meow~ ♥","Purr purr…","Mew!","(nuzzles)"],corp:"🏢 Team Building & Corporate",cTitle:"Team Building & Corporate Events",cDesc:"Team building, department days, client experience days, brand collaborations — we run custom woodworking workshops. Message us on WhatsApp for a quote.",cPts:["Hosted at our studio; group size and sessions are flexible","Custom projects: coasters / trays / stools / company logo engraving","Refreshments, group photos and formal quotation available"],cCo:"Company / team name",cN:"Expected headcount",cD:"Preferred date",cEvT:"Event type",cEvs:["Team building","Corporate event","Client experience day","Other"],cNote:"Other requests (budget, theme, timing…)",cSend:"Request a quote on WhatsApp",cMsgHead:"Team Building / Corporate Event Enquiry",qPc:"Number of pieces (one per person)",exL:"Add a partner",exU:"/ person",exN:"Max 2 people per piece",pp:"pax",pcs:"piece(s)",dog:["Woof! Woof!","(tail wags)","Arf~ ♥","Awoo!"],lang:"中文"}
+};
+
+/* 背景音乐：Web Audio 实时生成的原创日式五声音阶（古筝感拨弦 + 柔和长音），无需外部音频文件 */
+const Snd=(()=>{let ctx,master,wet,timer=0,next=0,beat=0,idx=4,on=false,au=null;
+const CH=[[261.63,329.63,392,523.25],[246.94,293.66,392,493.88],[220,261.63,329.63,440],[220,261.63,349.23,440]],BS=[130.81,98,110,87.31],MEL=[392,440,523.25,587.33,659.25,783.99];
+const init=()=>{if(ctx)return;ctx=new(window.AudioContext||window.webkitAudioContext)();master=ctx.createGain();master.gain.value=0;master.connect(ctx.destination);
+ const d=ctx.createDelay(1);d.delayTime.value=.42;const fb=ctx.createGain();fb.gain.value=.4;const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2000;
+ wet=ctx.createGain();wet.gain.value=.6;wet.connect(d);d.connect(lp);lp.connect(fb);fb.connect(d);lp.connect(master)};
+const pluck=(f,t,v)=>{const o=ctx.createOscillator(),g=ctx.createGain();o.type='triangle';o.frequency.setValueAtTime(f*1.012,t);o.frequency.exponentialRampToValueAtTime(f,t+.08);
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.006);g.gain.exponentialRampToValueAtTime(.0005,t+2.4);o.connect(g);g.connect(master);g.connect(wet);o.start(t);o.stop(t+2.5);
+ const o2=ctx.createOscillator(),g2=ctx.createGain();o2.type='sine';o2.frequency.value=f*2;g2.gain.setValueAtTime(v*.3,t);g2.gain.exponentialRampToValueAtTime(.0005,t+.6);o2.connect(g2);g2.connect(master);o2.start(t);o2.stop(t+.7)};
+const pad=(f,t)=>{const o=ctx.createOscillator(),g=ctx.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.05,t+1.2);g.gain.linearRampToValueAtTime(0,t+4.4);o.connect(g);g.connect(master);o.start(t);o.stop(t+4.6)};
+const step=t=>{const b=beat%4,k=Math.floor(beat/4)%4,ch=CH[k];
+ if(b===0)pad(ch[0]/2,t);
+ if(b===0||b===2)pluck(BS[k],t,.13);
+ const P=[0,2,1,2,3,2,1,2];[0,1].forEach(j=>pluck(ch[P[b*2+j]],t+j*.4,j?.06:.085));
+ if((b===0||b===2)&&Math.random()<.6)pluck(MEL[Math.floor(Math.random()*MEL.length)],t+(Math.random()<.5?.4:0),.075);
+ beat++};
+return{on:()=>on,
+ start(){if(SHOP.music){if(!au){au=new Audio(SHOP.music);au.loop=true;au.volume=.6}au.play().catch(()=>{});on=true;return}init();ctx.resume();on=true;master.gain.setTargetAtTime(.55,ctx.currentTime,.4);if(!timer){next=ctx.currentTime+.1;timer=setInterval(()=>{if(!on)return;while(next<ctx.currentTime+1.5){step(next);next+=.8}},300)}},
+ stop(){on=false;if(au)au.pause();if(ctx)master.gain.setTargetAtTime(0,ctx.currentTime,.3);clearInterval(timer);timer=0},
+ meow(){init();ctx.resume();const t=ctx.currentTime,o=ctx.createOscillator(),f=ctx.createBiquadFilter(),g=ctx.createGain();o.type='sawtooth';o.frequency.setValueAtTime(520,t);o.frequency.linearRampToValueAtTime(860,t+.18);o.frequency.linearRampToValueAtTime(480,t+.55);
+  f.type='bandpass';f.Q.value=3;f.frequency.setValueAtTime(800,t);f.frequency.linearRampToValueAtTime(1500,t+.2);f.frequency.linearRampToValueAtTime(700,t+.55);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.22,t+.06);g.gain.linearRampToValueAtTime(0,t+.6);o.connect(f);f.connect(g);g.connect(ctx.destination);o.start(t);o.stop(t+.65)},
+ bark(){init();ctx.resume();const t0=ctx.currentTime;[0,.22].forEach(d=>{const t=t0+d,o=ctx.createOscillator(),f=ctx.createBiquadFilter(),g=ctx.createGain();o.type='sawtooth';o.frequency.setValueAtTime(330,t);o.frequency.exponentialRampToValueAtTime(170,t+.14);f.type='lowpass';f.frequency.value=1200;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.28,t+.015);g.gain.exponentialRampToValueAtTime(.001,t+.16);o.connect(f);f.connect(g);g.connect(ctx.destination);o.start(t);o.stop(t+.2)})}}})();
+
+const {useState,useEffect,useRef}=React;
+const html=htm.bind(React.createElement);
+
+/* ============ 3D 场景 ============ */
+function buildScene(host,cb){
+ const T=THREE,W=()=>host.clientWidth,H=()=>host.clientHeight;
+ const R=new T.WebGLRenderer({antialias:true});
+ R.setPixelRatio(Math.min(window.devicePixelRatio||1,2)); // dpr [1,2]
+ R.setSize(W(),H());R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;
+ host.appendChild(R.domElement);
+ const S=new T.Scene();S.background=new T.Color(0x1d2a40);S.fog=new T.Fog(0x1d2a40,28,70);
+ const cam=new T.PerspectiveCamera(35,W()/H(),.1,120);
+ const C=new T.OrbitControls(cam,R.domElement);
+ C.enableDamping=true;C.dampingFactor=.08;C.maxPolarAngle=Math.PI*.49;C.minDistance=1;C.maxDistance=34;C.enablePan=false;
+ const V={ext:{p:[14,11,14],t:[0,1,.5]},shop:{p:[-.6,1.15,1.4],t:[-4.2,1.1,1.4]},bench:{p:[0,2.4,6.2],t:[0,1.5,-2.4]}};
+ cam.position.set(...V.ext.p);C.target.set(...V.ext.t);
+
+ const hemi=new T.HemisphereLight(0xbcd0ff,0x40352a,.55);S.add(hemi);
+ const sun=new T.DirectionalLight(0xfff0d8,1.1);sun.position.set(8,14,6);sun.castShadow=true;
+ sun.shadow.mapSize.set(1024,1024);const sc=sun.shadow.camera;sc.left=sc.bottom=-10;sc.right=sc.top=10;sc.far=40;S.add(sun);
+ const M=c=>new T.MeshStandardMaterial({color:c,flatShading:true,roughness:.85});
+ const bx=(w,h,d,c,x,y,z,p=S)=>{const m=new T.Mesh(new T.BoxGeometry(w,h,d),M(c));m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;p.add(m);return m};
+ const cy=(rt,rb,h,c,x,y,z,p=S,seg=8)=>{const m=new T.Mesh(new T.CylinderGeometry(rt,rb,h,seg),M(c));m.position.set(x,y,z);m.castShadow=true;p.add(m);return m};
+ const clk=[],occ=[];const oc=m=>{m.material.transparent=true;occ.push(m);return m};
+ const grp=(label,course,x,y,z)=>{const g=new T.Group();g.position.set(x,y,z);g.userData={label,course};S.add(g);clk.push(g);return g};
+ const WOOD=0xc9955c,DARK=0x8a5a2b,LIGHT=0xe3b985;
+
+ // 底座
+ bx(15,.6,14,0x2f343d,0,-.3,0);bx(15.2,.12,14.2,0x1b1f27,0,-.66,0);
+ bx(1.8,.03,14,0x23262c,6,.02,0);for(let i=0;i<6;i++)bx(.12,.02,.9,0xd8d2b0,6,.04,-5.5+i*2.2);
+ bx(12,.04,6.2,0x50565f,-1,.02,-3.8);
+ for(let i=0;i<11;i++)bx(.86,.1,3.8,i%2?0xa8733f:0xb98350,-5+i,.06,4.4); // 木栈道
+ // 建筑
+ bx(9,.1,5,WOOD,0,.05,0);
+ for(let i=0;i<12;i++){const z=-2.3+i*.42;oc(bx(.12,3,.2,0xb07d48,-4.5,1.5,z));oc(bx(.12,.6,.2,0xb07d48,4.5,2.7,z))}
+ bx(.1,.3,5,0x6b4423,-4.5,.15,0);bx(.08,2.4,4.9,0xbfe4f0,4.5,1.2,0).material=new T.MeshPhysicalMaterial({color:0xbfe4f0,transparent:true,opacity:.2,roughness:.05,depthWrite:false});
+ bx(9,3.1,.14,0xe9d6b4,0,1.55,-2.5);
+ const glass=new T.MeshPhysicalMaterial({color:0xbfe4f0,transparent:true,opacity:.2,roughness:.05,depthWrite:false});
+ [-2.6,2.6].forEach(x=>{const g=bx(3.8,2.5,.05,0xffffff,x,1.3,2.5);g.material=glass;g.castShadow=false});
+ [-4.5,-2.6,-.7,.7,2.6,4.5].forEach(x=>oc(bx(.2,3.2,.22,0x6b4423,x,1.6,2.5)));
+ oc(bx(9.3,.28,.3,0x6b4423,0,3.15,2.5));oc(bx(1.5,.1,.2,0x6b4423,0,2.5,2.5));
+ for(let i=0;i<12;i++){oc(bx(.07,2.8,.1,0xb07d48,-4.4+i*.3,1.5,2.58));oc(bx(.07,2.8,.1,0xb07d48,1.1+i*.3,1.5,2.58))}
+ // 招牌
+ const cv=document.createElement('canvas');cv.width=512;cv.height=128;const cx=cv.getContext('2d');
+ cx.fillStyle='#ffd9a0';cx.fillRect(0,0,512,128);cx.fillStyle='#4a2c12';cx.font='700 72px Georgia,serif';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(SHOP.name,256,68);
+ const tex=new T.CanvasTexture(cv);
+ oc(bx(2.4,.7,.2,0x5a3a1e,0,2.85,2.72));
+ const sg=new T.Mesh(new T.PlaneGeometry(2.2,.55),new T.MeshBasicMaterial({map:tex}));sg.position.set(0,2.85,2.83);S.add(sg);oc(sg);
+ /* 工坊背面涂鸦 */
+ const gc=document.createElement('canvas');gc.width=1024;gc.height=512;const gx=gc.getContext('2d');
+ const GL=['IMPERFECT BUT DONE','BEATS PERFECT','BUT NEVER STARTED'],GC=['#ff4d6d','#ffd23f','#2ec4b6'],FF='Impact, Arial Black, sans-serif';
+ gx.textAlign='center';gx.textBaseline='middle';gx.lineJoin='round';
+ GL.forEach((l,i)=>{const y=95+i*150;gx.save();gx.translate(512,y);gx.rotate((i-1)*.035);
+  gx.font='900 112px '+FF;const w=gx.measureText(l).width;if(w>940)gx.font='900 '+Math.floor(112*940/w)+'px '+FF;
+  gx.lineWidth=20;gx.strokeStyle='#161616';gx.strokeText(l,6,7);gx.lineWidth=11;gx.strokeStyle='#fff';gx.strokeText(l,0,0);gx.fillStyle=GC[i];gx.fillText(l,0,0);gx.restore();
+  gx.fillStyle=GC[i];for(let k=0;k<6;k++){gx.fillRect(110+Math.random()*800,y+48,6,14+Math.random()*38)}});
+ for(let k=0;k<70;k++){gx.fillStyle=GC[k%3];gx.beginPath();gx.arc(Math.random()*1024,Math.random()*512,1+Math.random()*4,0,6.3);gx.fill()}
+ const gm=new T.Mesh(new T.PlaneGeometry(6.2,3.1),new T.MeshBasicMaterial({map:new T.CanvasTexture(gc),transparent:true,color:0xe6e6e6}));gm.position.set(0,1.55,-2.58);gm.rotation.y=Math.PI;S.add(gm);
+ const sl=new T.PointLight(0xffc27a,.8,5);sl.position.set(0,2.6,3.4);S.add(sl);
+ oc(bx(2.2,.08,1.3,0x7a4f2a,0,2.3,3.15)).rotation.x=.12;
+  // 室内灯光（无吊灯）
+  [[-2.6,-.5],[2.6,-.5],[0,1.2]].forEach(([x,z])=>{const l=new T.PointLight(0xffb55a,.7,9);l.position.set(x,2.3,z);S.add(l)});
+ // 洞洞板工具墙
+ const wall=grp("工具墙 · 木工工具",null,0,0,0);
+  bx(8.2,1.9,.06,0xd9c29c,0,1.7,-2.4,wall);
+  for(let i=0;i<9;i++)bx(8.2,.012,.02,0xbfa273,0,.85+i*.2,-2.368,wall);
+  [2.55,1.72].forEach(y=>{bx(8.2,.09,.07,0x6b4423,0,y,-2.34,wall);bx(8.2,.04,.05,0x8a5a2b,0,y+.065,-2.325,wall)});
+  bx(8.2,.05,.22,0x8a5a2b,0,.84,-2.27,wall);
+  {const sv=0xcfd4da,bk=0x23262c,Z=-2.3,W=wall,rt=m=>{m.rotation.z=Math.PI/2;return m},rx=m=>{m.rotation.x=Math.PI/2;return m};
+   const saw=(x,y)=>{bx(.1,.22,.05,0x5a3a1e,x-.35,y,Z,W);bx(.55,.16,.02,sv,x,y,Z,W)};
+   const level=(x,y)=>{bx(1.5,.14,.04,0xe8b830,x,y,Z,W);bx(.2,.08,.045,0x9be07a,x,y,Z,W);bx(.05,.14,.05,bk,x-.75,y,Z,W);bx(.05,.14,.05,bk,x+.75,y,Z,W)};
+   const laser=(x,y)=>{bx(.36,.2,.1,0x1f8a4c,x,y,Z,W);rt(cy(.045,.045,.06,0x111111,x+.2,y,Z,W));bx(.5,.014,.014,0xff2a2a,x+.5,y,Z,W)};
+   const dryer=(x,y)=>{rt(cy(.14,.11,.42,0xe8e8ee,x,y,Z,W));rt(cy(.115,.115,.03,sv,x+.23,y,Z,W));bx(.1,.3,.09,bk,x+.1,y-.25,Z,W).rotation.z=.2};
+   const drill=(x,y,c,s)=>{bx(.42*s,.2*s,.14,c,x,y,Z,W);bx(.12*s,.32*s,.12,bk,x-.08*s,y-.25*s,Z,W);bx(.22*s,.1*s,.14,bk,x-.08*s,y-.45*s,Z,W);rt(cy(.06*s,.06*s,.12,sv,x+.3*s,y,Z,W));rt(cy(.015,.015,.22*s,sv,x+.47*s,y,Z,W))};
+   const hammer=(x,y)=>{cy(.03,.03,.45,0x8a5a2b,x,y-.3,Z,W);bx(.22,.08,.07,0x555b66,x,y-.05,Z,W);bx(.07,.05,.06,0x555b66,x-.13,y-.02,Z,W).rotation.z=.5};
+   const mallet=(x,y)=>{rt(cy(.1,.1,.22,0xa8733f,x,y-.06,Z,W));cy(.03,.03,.45,0x5a3a1e,x,y-.3,Z,W)};
+   const pliers=(x,y)=>{bx(.045,.3,.03,0xc0392b,x-.04,y-.33,Z,W).rotation.z=.12;bx(.045,.3,.03,0xc0392b,x+.04,y-.33,Z,W).rotation.z=-.12;bx(.11,.15,.03,sv,x,y-.12,Z,W)};
+   const tape=(x,y)=>{rx(cy(.13,.13,.07,0xf2c230,x,y-.18,Z,W,12));rx(cy(.05,.05,.075,bk,x,y-.18,Z,W,8));bx(.06,.05,.075,bk,x+.1,y-.07,Z,W)};
+   const fclamp=(x,y)=>{bx(.05,.75,.03,0xb8bcc4,x,y,Z,W);bx(.22,.06,.05,0x8a8f98,x+.1,y+.35,Z,W);bx(.22,.06,.05,0x8a8f98,x+.1,y-.15,Z,W);bx(.04,.2,.04,sv,x+.18,y-.28,Z,W);bx(.3,.045,.045,bk,x+.1,y-.4,Z,W)};
+   const qclamp=(x,y,c)=>{bx(.035,.5,.03,0xb8bcc4,x,y,Z,W);bx(.18,.07,.05,c,x+.09,y-.22,Z,W);bx(.18,.07,.05,bk,x+.09,y+.08,Z,W);bx(.08,.17,.05,c,x-.07,y-.17,Z,W)};
+   const glue=x=>{cy(.07,.08,.2,0xf4f1e8,x,.965,Z,W,10);cy(.075,.075,.08,0xe8590c,x,.965,Z,W,10);cy(.025,.04,.07,0xe8590c,x,1.1,Z,W,8)};
+   const varnish=(x,c)=>{cy(.09,.09,.18,0xb8bcc4,x,.955,Z,W,12);cy(.092,.092,.09,c,x,.955,Z,W,12);cy(.095,.095,.02,sv,x,1.055,Z,W,12)};
+   /* 法式工具墙（French cleat）共 20 件 */
+   saw(-3.65,2.15);level(-2.3,2.15);laser(-.95,2.15);dryer(.15,2.15);drill(1.15,2.15,0x0aa6c1,.8);drill(2.15,2.15,0x0aa6c1,.8);drill(3.1,2.15,0xf2c230,1);
+   hammer(-3.6,1.68);mallet(-2.8,1.68);pliers(-2,1.68);pliers(-1.2,1.68);tape(-.4,1.68);tape(.4,1.68);fclamp(1.2,1.38);qclamp(2,1.44,0xe8590c);qclamp(2.8,1.44,0x1971c2);qclamp(3.6,1.44,0xe03131);
+   glue(-3.0);varnish(-.8,0x7b3f00);varnish(3.2,0xc47a1a)}
+ 
+ // 教学长桌
+ const table=(x,z)=>{const g=grp("教学长桌 · 点击预约",null,x,0,z);
+  bx(2,.12,.9,0xa8723a,0,.8,0,g);[[-.9,-.38],[.9,-.38],[-.9,.38],[.9,.38]].forEach(([a,b])=>bx(.1,.76,.1,DARK,a,.38,b,g));
+  bx(1.7,.015,.06,0xf2c230,0,.87,.25,g);cy(.07,.07,.03,0xf2c230,.9,.88,.25,g,10);
+  bx(.3,.18,.2,LIGHT,-.5,.96,-.1,g);bx(.22,.12,.3,0x9a6a38,.1,.93,-.05,g).rotation.y=.4;bx(.18,.1,.18,0xd8a468,.6,.92,-.15,g);
+  for(let i=0;i<9;i++){const s=bx(.09,.012,.05,0xf3deb4,-.8+Math.random()*1.6,.875,-.3+Math.random()*.6,g);s.rotation.y=Math.random()*3}return g};
+ [-1.3,.3].forEach(z=>[-2.9,0,2.9].forEach(x=>table(x,z)));
+ // 展示架 (课程模型)
+ const shelf=new T.Group();S.add(shelf);
+ bx(.1,2.1,1.8,0x8a5a2b,-4.4,1.05,1.4,shelf);[.5,1.1,1.7].forEach(y=>bx(.45,.06,1.8,0xb98350,-4.22,y,1.4,shelf));
+  const fg1=grp("悬浮花园 · 体验课 1",1,-4.22,.53,1.0);bx(.3,.08,.5,LIGHT,0,.04,0,fg1);[-.12,.12].forEach((b,i)=>{const pl=new T.Mesh(new T.IcosahedronGeometry(.09,0),M(i?0x4f9a56:0x6fbf73));pl.position.set(0,.15,b);pl.castShadow=true;fg1.add(pl)});
+  const fg2=grp("悬浮花园 · 体验课 1",1,-4.22,.53,1.75);bx(.26,.08,.4,0xc99a64,0,.04,0,fg2);const pl2=new T.Mesh(new T.IcosahedronGeometry(.1,0),M(0x4f9a56));pl2.position.set(0,.16,0);fg2.add(pl2);
+  const wd=grp("林间书桌 · 体验课 2",2,-4.22,1.13,1.0);bx(.34,.04,.5,LIGHT,0,.3,0,wd);[[-.13,-.2],[.13,-.2],[-.13,.2],[.13,.2]].forEach(([a,b])=>bx(.035,.28,.035,DARK,a,.14,b,wd));bx(.22,.08,.3,0xc99a64,0,.24,0,wd);
+  const wc=grp("林间书桌 · 体验课 2",2,-4.22,1.13,1.8);bx(.22,.04,.22,LIGHT,0,.2,0,wc);bx(.22,.22,.03,DARK,0,.32,-.1,wc);[[-.08,-.08],[.08,-.08],[-.08,.08],[.08,.08]].forEach(([a,b])=>bx(.03,.19,.03,DARK,a,.095,b,wc));
+  const lg1=grp("小小画廊 · 体验课 3",3,-4.22,1.73,1.0);[0xe9b872,0x8fb8c9,0xd98f8f].forEach((c,i)=>{bx(.04,.28,.2,0x6b4423,0,.14,-.26+i*.26,lg1);bx(.045,.22,.14,c,.012,.14,-.26+i*.26,lg1)});
+  const lg2=grp("小小画廊 · 体验课 3",3,-4.22,1.73,1.8);bx(.04,.3,.3,0x6b4423,0,.15,0,lg2);bx(.045,.24,.24,0x9cc59b,.012,.15,0,lg2);
+  const sb=grp("收纳长凳 · 体验课 4",4,-4.22,0,1.4);bx(.4,.28,1.2,0xc99a64,0,.14,0,sb);bx(.42,.05,1.22,0xe3b985,0,.305,0,sb);bx(.02,.06,.2,0x6b4423,.21,.2,0,sb);
+ // 户外：绿植、原木、树
+ const plant=(x,z,s=1)=>{bx(.6*s,.5*s,.6*s,0x6b4423,x,.25*s,z);[[0,.8,0,.38],[.18,.6,.12,.28],[-.16,.65,-.1,.26]].forEach(([a,b,c,r])=>{const m=new T.Mesh(new T.IcosahedronGeometry(r*s,0),M(0x4f9a56));m.position.set(x+a*s,b*s+.2,z+c*s);m.castShadow=true;S.add(m)})};
+ plant(-4.8,3.2);plant(4.8,3.2);plant(-.9,2.9,.7);plant(.9,2.9,.7);
+ const tree=(x,z,s)=>{cy(.12*s,.16*s,1*s,0x6b4423,x,.5*s,z);[0,.7,1.3].forEach((y,i)=>{const c=new T.Mesh(new T.ConeGeometry((1-i*.28)*s,1*s,7),M(i%2?0x3f8a4c:0x357a42));c.position.set(x,(1.1+y)*s,z);c.castShadow=true;S.add(c)})};
+ {const lc=[0x58ab50,0x4f9d48];for(let i=0;i<10;i++){const m=bx(1.1,.08,3.6,lc[i%2],-4.95+i*1.1,.04,-4.7);m.castShadow=false}
+ const rows=[[-3.7,[0xff6b9d,0xffffff]],[-4.7,[0xffd93d,0xff8a3d]],[-5.7,[0xc77dff,0xffffff]]],pts=[];
+ rows.forEach(([z,cs])=>{for(let k=0;k<11;k++)[[-.13,0],[.13,0],[0,.12]].forEach(([dx,dz])=>pts.push([-5+k+dx,z+dz,cs[k%2]]))});
+ const n=pts.length,hd=new T.InstancedMesh(new T.IcosahedronGeometry(.085,0),M(0xffffff),n),st=new T.InstancedMesh(new T.CylinderGeometry(.014,.014,.26,5),M(0x3f8a4c),n),mb=new T.InstancedMesh(new T.IcosahedronGeometry(.2,0),M(0x3f8a4c),n/3),o=new T.Object3D();
+ let j=0;rows.forEach(([z])=>{for(let k=0;k<11;k++){o.position.set(-5+k,.1,z);o.scale.set(1,.45,1);o.updateMatrix();mb.setMatrixAt(j++,o.matrix)}});
+ o.scale.set(1,1,1);
+ pts.forEach(([x,z,c],i)=>{o.position.set(x,.21,z);o.updateMatrix();st.setMatrixAt(i,o.matrix);o.position.set(x,.36,z);o.updateMatrix();hd.setMatrixAt(i,o.matrix);hd.setColorAt(i,new T.Color(c))});
+ [hd,st,mb].forEach(m=>{m.instanceMatrix.needsUpdate=true;m.frustumCulled=false;S.add(m)});hd.instanceColor.needsUpdate=true}tree(-5.8,3.5,1);
+ {const cx=-4.6,cz=5.2,lc=[0xa8733f,0x96663a,0xb98350];let q=0;
+ [4,3,2,1].forEach((n,r)=>{for(let i=0;i<n;i++){const m=cy(.15,.15,1.2,lc[q++%3],cx,.26+r*.27,cz+(i-(n-1)/2)*.31,S,8);m.rotation.z=Math.PI/2}});
+ [[.95,.3],[1.25,-.1],[1.0,-.55]].forEach(([dx,dz],i)=>cy(.13,.13,.3,lc[i%3],cx+dx,.26,cz+dz,S,8))}
+ // Q版小人
+ const people=[];
+  const person=(x,z,shirt,f)=>{const g=new T.Group();g.position.set(x,0,z);g.rotation.y=Math.PI;S.add(g);
+   const sph=(r,c,px,py,pz,sx=1,sy=1,sz=1,p=g)=>{const m=new T.Mesh(new T.SphereGeometry(r,14,10),M(c));m.position.set(px,py,pz);m.scale.set(sx,sy,sz);m.castShadow=true;p.add(m);return m};
+   const SK=0xf6d2b0;
+   sph(.22,shirt,0,.58,0,1,1.15,.9);sph(.18,0xd9a066,0,.52,.08,1,.9,.5);
+   if(f)sph(.27,0xe0708a,0,.34,0,1,.75,1);else{sph(.1,0x3b4252,-.09,.2,0,1,1.5,1);sph(.1,0x3b4252,.09,.2,0,1,1.5,1)}
+   sph(.07,0x5a3a1e,-.09,.06,.04,1,.7,1.3);sph(.07,0x5a3a1e,.09,.06,.04,1,.7,1.3);
+   sph(.27,SK,0,1.08,0);
+   if(f){sph(.29,0x6b3e22,0,1.12,-.05,1,.95,1);sph(.11,0x6b3e22,0,1.42,-.05);sph(.045,0xf06a8a,.14,1.34,.06)}else sph(.285,0x3a2a1e,0,1.14,-.04,1,.78,1);
+   sph(.035,0x2b2118,-.09,1.07,.245);sph(.035,0x2b2118,.09,1.07,.245);
+   sph(.045,0xf4a6a6,-.16,.99,.2,1,.7,.5);sph(.045,0xf4a6a6,.16,.99,.2,1,.7,.5);sph(.022,0xc0504d,0,.98,.262,1.6,.7,.6);
+   sph(.06,shirt,-.26,.6,0,.9,2,.9);sph(.05,SK,-.27,.44,.04);
+   const arm=new T.Group();arm.position.set(.25,.78,0);sph(.065,shirt,0,-.14,0,1,2.2,1,arm);sph(.055,SK,0,-.3,0,1,1,1,arm);bx(.5,.07,.015,0xcfd4da,0,-.32,.2,arm);g.add(arm);people.push(arm)};
+ person(-2.9,-.55,0x4a8fb5,false);person(2.9,1.1,0xe58aa5,true);
+
+ // 奶牛猫（黑白）
+ const catG=grp('奶牛猫 · 摸摸我','cat',2.6,.06,4.4);catG.rotation.y=-Math.PI/4;
+ const cat=new T.Group();catG.add(cat);const BL=0x16161a,WH=0xf6f3ee;
+ bx(.56,.16,.3,WH,0,.23,0,cat);bx(.57,.15,.31,BL,0,.385,0,cat);
+ [[-.2,-.1],[-.2,.1],[.2,-.1],[.2,.1]].forEach(([a,b])=>bx(.08,.2,.08,WH,a,.1,b,cat));
+ const head=new T.Group();head.position.set(.34,.5,0);cat.add(head);
+ bx(.3,.14,.28,WH,0,-.065,0,head);bx(.31,.14,.29,BL,0,.065,0,head);
+ [[0,.2,.09,BL],[0,.2,-.09,BL]].forEach(([x,y,z,c])=>{const e=new T.Mesh(new T.ConeGeometry(.065,.13,4),M(c));e.position.set(x,y,z);head.add(e)});
+ bx(.02,.04,.04,0x6fcf6f,.16,.04,.07,head);bx(.02,.04,.04,0x6fcf6f,.16,.04,-.07,head);bx(.02,.04,.05,0xf08aa0,.16,-.03,0,head);
+ const tail=new T.Group();tail.position.set(-.28,.38,0);cat.add(tail);bx(.06,.4,.06,BL,0,.2,0,tail);
+ let hop=0,spin=0,pets=0;const petCat=()=>{hop=1;if(++pets%3===0)spin=1};
+ // 雨
+ const N=900,rp=new Float32Array(N*6);for(let i=0;i<N;i++){const x=Math.random()*16-8,y=Math.random()*12,z=Math.random()*16-8;rp.set([x,y,z,x,y-.35,z],i*6)}
+ const rg=new T.BufferGeometry();rg.setAttribute('position',new T.BufferAttribute(rp,3));
+ const rain=new T.LineSegments(rg,new T.LineBasicMaterial({color:0x9ec5ff,transparent:true,opacity:.5}));rain.visible=false;rain.frustumCulled=false;S.add(rain);
+ const wt={sun:1.1,hemi:.55,bg:new T.Color(0x1d2a40)};
+
+ // 交互
+ let tw=null,hov=null,down=null;const ray=new T.Raycaster(),mv=new T.Vector2();
+ const setV=k=>{const v=V[k];tw={t0:performance.now(),dur:1500,p0:cam.position.clone(),t0v:C.target.clone(),p1:new T.Vector3(...v.p),t1:new T.Vector3(...v.t)};C.enabled=false};
+ const hit=e=>{const r=R.domElement.getBoundingClientRect();mv.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(mv,cam);
+  const h=ray.intersectObjects(clk,true)[0];if(!h)return null;let o=h.object;while(o&&!(o.userData&&o.userData.label))o=o.parent;return o};
+ const glow=(g,on)=>g&&g.traverse(o=>{if(o.material&&o.material.emissive)o.material.emissive.setHex(on?0x5a3a12:0)});
+ const el=R.domElement;
+ el.addEventListener('pointermove',e=>{const g=hit(e);if(g!==hov){glow(hov,false);glow(g,true);hov=g;el.style.cursor=g?'pointer':'grab'}cb.hover(g?g.userData.label:null,e.clientX,e.clientY)});
+ el.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY]});
+ el.addEventListener('pointerup',e=>{if(down&&Math.hypot(e.clientX-down[0],e.clientY-down[1])<6){const g=hit(e);if(g){const c=g.userData.course;if(c==='cat'){petCat();cb.cat()}else cb.pick(c)}}down=null});
+ const onR=()=>{R.setSize(W(),H());cam.aspect=W()/H();cam.updateProjectionMatrix()};window.addEventListener('resize',onR);
+ let raf,t=0;
+ const loop=()=>{raf=requestAnimationFrame(loop);t+=.016;
+  if(tw){let k=Math.min(1,(performance.now()-tw.t0)/tw.dur);k=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;cam.position.lerpVectors(tw.p0,tw.p1,k);C.target.lerpVectors(tw.t0v,tw.t1,k);if(k>=1){tw=null;C.enabled=true}}
+  sun.intensity+=(wt.sun-sun.intensity)*.05;hemi.intensity+=(wt.hemi-hemi.intensity)*.05;S.background.lerp(wt.bg,.05);S.fog.color.copy(S.background);
+  people.forEach((a,i)=>a.rotation.x=-1.2+Math.sin(t*7+i*2)*.35);
+  tail.rotation.z=.35+Math.sin(t*(hop>0?10:2.5))*.35;cat.scale.y=1+Math.sin(t*2.2)*.025;head.rotation.z=Math.sin(t*.8)*.06;
+  if(hop>0){hop=Math.max(0,hop-.025);catG.position.y=.06+Math.sin((1-hop)*Math.PI)*.55}else catG.position.y=.06;
+  if(spin>0){spin=Math.max(0,spin-.02);cat.rotation.y=(1-spin)*Math.PI*2}
+  if(rain.visible){for(let i=0;i<N;i++){rp[i*6+1]-=.35;rp[i*6+4]-=.35;if(rp[i*6+1]<0){rp[i*6+1]+=12;rp[i*6+4]+=12}}rg.attributes.position.needsUpdate=true}
+  const p=cam.position,near=p.y<4.5&&p.z<8&&Math.abs(p.x)<7,tg=near?.08:1;
+  occ.forEach(m=>{const mt=m.material;mt.opacity+=(tg-mt.opacity)*.12;mt.depthWrite=mt.opacity>.95;m.castShadow=mt.opacity>.5});
+  C.update();R.render(S,cam)};
+ loop();
+ return{setView:setV,setWeather:w=>{const r=w==='rain';rain.visible=r;wt.sun=r?.2:1.1;wt.hemi=r?.3:.55;wt.bg.setHex(r?0x0e1219:0x1d2a40)},
+  dispose:()=>{cancelAnimationFrame(raf);window.removeEventListener('resize',onR);R.dispose();host.removeChild(el)}};
+}
+
+/* ============ UI ============ */
+const Stars=({n})=>html`<span className="text-amber-400 tracking-wider">${"★".repeat(n)}<span className="text-stone-500">${"★".repeat(3-n)}</span></span>`;
+const Img=({c,cls,ph})=>c.img?html`<img src=${c.img} alt=${c.title} className=${cls+" object-cover"}/>`:
+ html`<div className=${cls+" flex items-center justify-center text-amber-200/70 text-xs bg-gradient-to-br from-amber-900/60 to-stone-800"}>${ph}</div>`;
+function QR(){const cells=[];let s=7;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;
+ for(let y=0;y<25;y++)for(let x=0;x<25;x++){const f=(x<8&&y<8)||(x>16&&y<8)||(x<8&&y>16);if(!f&&rnd()>.5)cells.push(html`<rect key=${x+'-'+y} x=${x} y=${y} width="1" height="1"/>`)}
+ const fd=(x,y)=>html`<g key=${x+','+y}><rect x=${x} y=${y} width="7" height="7"/><rect x=${x+1} y=${y+1} width="5" height="5" fill="#fff"/><rect x=${x+2} y=${y+2} width="3" height="3"/></g>`;
+ return html`<svg viewBox="0 0 25 25" className="w-44 h-44 bg-white p-2 rounded-lg" fill="#c2185b">${cells}${fd(0,0)}${fd(18,0)}${fd(0,18)}</svg>`}
+
+function App(){
+ const [lang,setLang]=useState('en'),[view,setView]=useState('ext'),[wx,setWx]=useState('sun'),[open,setOpen]=useState(false),[step,setStep]=useState('list'),
+  [sel,setSel]=useState(null),[qty,setQty]=useState(1),[date,setDate]=useState(''),[slot,setSlot]=useState('am'),
+  [order,setOrder]=useState(null),[slip,setSlip]=useState(null),[info,setInfo]=useState(false),[sent,setSent]=useState(false),[mus,setMus]=useState(false),[bub,setBub]=useState(null),[corp,setCorp]=useState(false),[ex,setEx]=useState(0),[cf,setCf]=useState({co:'',n:'',d:'',ev:0,note:''});
+ const host=useRef(),tip=useRef(),sc=useRef(),L=useRef('en');
+ L.current=lang;
+ const t=k=>I[lang][k];
+ const cl=c=>lang==='en'?{...c,...c.en}:c;
+ useEffect(()=>{document.documentElement.lang=lang==='en'?'en':'zh-CN'},[lang]);
+ useEffect(()=>{const f=e=>{if(e.target.closest&&e.target.closest('[data-mus]'))return;Snd.start();setMus(true);window.removeEventListener('pointerdown',f)};window.addEventListener('pointerdown',f);return()=>window.removeEventListener('pointerdown',f)},[]);
+ const toggleMus=()=>{if(Snd.on()){Snd.stop();setMus(false)}else{Snd.start();setMus(true)}};
+ useEffect(()=>{sc.current=buildScene(host.current,{
+  hover:(l,x,y)=>{const e=tip.current;if(!e)return;e.style.display=l?'block':'none';if(l){e.textContent=L.current==='en'?(LBL[l]||l):l;e.style.transform=`translate(${x+14}px,${y+14}px)`}},
+  cat:()=>{Snd.meow();const a=I[L.current].cat;setBub('🐱 '+a[Math.floor(Math.random()*a.length)]);clearTimeout(window.__bt);window.__bt=setTimeout(()=>setBub(null),1800)},pick:id=>{const c=COURSES.find(c=>c.id===id);setOpen(true);if(c){setSel(c);setQty(1);setEx(0);setStep('form')}else setStep('list')}});
+  return()=>sc.current.dispose()},[]);
+ const go=k=>{setView(k);sc.current.setView(k)};
+ const toggleWx=()=>{const n=wx==='sun'?'rain':'sun';setWx(n);sc.current.setWeather(n)};
+ const openList=()=>{setOpen(true);setStep(order&&step==='pay'?'pay':'list')};
+ const total=sel?sel.price*qty+(sel.extra||0)*ex:0;
+ const qs=o=>o.c.extra?`${o.qty+o.ex} ${t('pp')} · ${o.qty} ${t('pcs')}`:`${o.qty} ${t('u')[o.c.unit]}`;
+ const book=()=>{if(!date)return alert(t('needDate'));setOrder({c:sel,qty,ex,date,slot,total});setSlip(null);setSent(false);setStep('pay')};
+ const msg=o=>{const c=cl(o.c);return `🪵 ${SHOP.name} ${t('head')}\n${t('course')}: ${c.title}\n${t('ppl')}: ${qs(o)}\n${t('dt')}: ${o.date}\n${t('sl')}: ${t(o.slot)}\n${t('pr')}: RM ${o.total}\n${t('done')}`};
+ const send=async()=>{const text=msg(order);
+  try{if(slip&&navigator.canShare&&navigator.canShare({files:[slip]})){await navigator.share({files:[slip],text});setSent(true);return}}catch(e){}
+  window.open(`https://wa.me/${SHOP.whatsapp}?text=${encodeURIComponent(text)}`,'_blank');setSent(true)};
+ const ic="mt-2 w-full rounded-xl bg-white/10 border border-white/20 px-3 py-2 text-sm text-amber-50 placeholder-amber-100/40";
+ const sendCorp=()=>{const e=t('cEvs')[cf.ev];const text=`🏢 ${SHOP.name} ${t('cMsgHead')}\n${t('cCo')}: ${cf.co||'-'}\n${t('cEvT')}: ${e}\n${t('cN')}: ${cf.n||'-'}\n${t('cD')}: ${cf.d||'-'}\n${t('cNote')}: ${cf.note||'-'}`;window.open(`https://wa.me/${SHOP.whatsapp}?text=${encodeURIComponent(text)}`,'_blank')};
+ const vb=(k,l)=>html`<button key=${k} onClick=${()=>go(k)} className=${"px-3 py-2 rounded-xl text-sm whitespace-nowrap transition "+(view===k?"bg-amber-400 text-stone-900 font-semibold":"text-amber-50 hover:bg-white/10")}>${l}</button>`;
+ const S_=sel&&cl(sel),O_=order&&cl(order.c);
+ const sheet=open&&html`<div className="fixed inset-0 z-30 flex md:justify-end items-end" onClick=${()=>setOpen(false)}>
+  <div onClick=${e=>e.stopPropagation()} className="glass text-amber-50 w-full md:w-[430px] max-h-[88vh] md:max-h-none md:h-full overflow-y-auto rounded-t-3xl md:rounded-none md:rounded-l-3xl p-5" style=${{paddingBottom:'calc(1.25rem + env(safe-area-inset-bottom,0px))'}}>
+   <div className="flex items-center justify-between mb-4">
+    <div className="text-lg font-bold">${step==='pay'?t('tPay'):step==='form'?t('tForm'):t('tAll')}</div>
+    <button onClick=${()=>setOpen(false)} className="w-8 h-8 rounded-full bg-white/10">✕</button></div>
+   ${step==='list'&&COURSES.map(c0=>{const c=cl(c0);return html`<button key=${c.id} onClick=${()=>{setSel(c0);setQty(1);setEx(0);setStep('form')}} className="w-full text-left flex gap-3 p-3 mb-3 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10">
+     <${Img} c=${c} ph=${t('img')} cls="w-24 h-24 rounded-xl shrink-0"/>
+     <div className="flex-1 min-w-0"><div className="font-semibold leading-snug">${c.title}</div>
+      <div className="text-xs text-amber-200/80 mt-1">${c.hours} · ${c.tag}</div><div className="mt-1"><${Stars} n=${c.level}/></div>
+      <div className="mt-1 text-amber-300 font-bold">RM ${c.price}<span className="text-xs font-normal text-amber-100/60"> / ${t('per')[c.unit]}</span></div></div></button>`})}
+   ${step==='form'&&sel&&html`<div>
+     <button onClick=${()=>setStep('list')} className="text-sm text-amber-200/80 mb-2">${t('back')}</button>
+     <${Img} c=${S_} ph=${t('img')} cls="w-full h-40 rounded-2xl mb-3"/>
+     <div className="font-bold text-lg leading-snug">${S_.title}</div>
+     <div className="text-sm text-amber-200/80 mt-1 flex gap-3 items-center flex-wrap"><${Stars} n=${S_.level}/><span>⏱ ${S_.hours}</span><span>${S_.tag}</span></div>
+     <div className="text-sm mt-3 p-3 rounded-xl bg-white/5">${t('inc')}${S_.inc}</div>
+     <div className="mt-4 text-sm">${sel.unit==='g'?t('qG'):sel.extra?t('qPc'):t('qP')}</div>
+     <div className="flex items-center gap-4 mt-1"><button onClick=${()=>{const q=Math.max(1,qty-1);setQty(q);setEx(Math.min(ex,q))}} className="w-9 h-9 rounded-full bg-white/10 text-xl">−</button><span className="text-lg w-6 text-center">${qty}</span><button onClick=${()=>setQty(Math.min(10,qty+1))} className="w-9 h-9 rounded-full bg-white/10 text-xl">+</button></div>
+     ${sel.extra&&html`<div className="mt-4 text-sm">${t('exL')} (+RM ${sel.extra} ${t('exU')})</div><div className="text-xs text-amber-200/60">${t('exN')}</div>
+     <div className="flex items-center gap-4 mt-1"><button onClick=${()=>setEx(Math.max(0,ex-1))} className="w-9 h-9 rounded-full bg-white/10 text-xl">−</button><span className="text-lg w-6 text-center">${ex}</span><button onClick=${()=>setEx(Math.min(qty,ex+1))} className="w-9 h-9 rounded-full bg-white/10 text-xl">+</button><span className="text-sm text-amber-300">+RM ${sel.extra*ex}</span></div>`}
+     <div className="mt-4 text-sm">${t('date')}</div>
+     <input type="date" lang=${lang==='en'?'en':'zh-CN'} value=${date} min=${new Date().toISOString().slice(0,10)} onChange=${e=>setDate(e.target.value)} className="mt-1 w-full rounded-xl bg-white/10 border border-white/20 px-3 py-2 text-amber-50" style=${{colorScheme:'dark'}}/>
+     <div className="mt-4 text-sm">${t('slot')}</div>
+     <div className="grid grid-cols-2 gap-2 mt-1">${['am','pm'].map(s=>html`<button key=${s} onClick=${()=>setSlot(s)} className=${"py-2 rounded-xl border "+(slot===s?"bg-amber-400 text-stone-900 border-amber-400 font-semibold":"border-white/20 bg-white/5")}>${t(s)}</button>`)}</div>
+     <div className="mt-5 flex items-center justify-between"><span className="text-sm text-amber-100/70">${t('total')}</span><span className="text-2xl font-bold text-amber-300">RM ${total}</span></div>
+     <button onClick=${book} className="mt-3 w-full py-3 rounded-2xl bg-amber-400 text-stone-900 font-bold">${t('book')}</button></div>`}
+   ${step==='pay'&&order&&html`<div>
+     <div className="p-3 rounded-2xl bg-white/5 text-sm leading-relaxed">🛒 <b>${O_.title}</b><br/>${qs(order)} · ${order.date} · ${t(order.slot)}<br/>${t('pr')}: <b className="text-amber-300">RM ${order.total}</b></div>
+     <div className="mt-4 flex flex-col items-center"><div className="text-sm mb-2">${t('s1')} RM ${order.total}</div>
+      ${SHOP.qr?html`<img src=${SHOP.qr} className="w-44 h-44 bg-white p-2 rounded-lg" alt="DuitNow QR"/>`:html`<${QR}/>`}
+      ${!SHOP.qr&&html`<div className="text-xs text-amber-200/60 mt-1 text-center">${t('qrNote')}</div>`}</div>
+     <div className="mt-4 text-sm">${t('s2')}</div>
+     <label className="mt-1 block p-3 rounded-xl border border-dashed border-white/30 text-center text-sm cursor-pointer bg-white/5">${slip?'✅ '+slip.name:t('pick')}
+      <input type="file" accept="image/*,application/pdf" className="hidden" onChange=${e=>setSlip(e.target.files[0]||null)}/></label>
+     <div className="mt-4 text-sm">${t('s3')}</div>
+     <button disabled=${!slip} onClick=${send} className=${"mt-1 w-full py-3 rounded-2xl font-bold "+(slip?"bg-green-500 text-white":"bg-white/10 text-white/40")}>${t('send')}</button>
+     ${sent&&html`<div className="text-xs text-amber-200/80 mt-2">${t('hint')}</div>`}
+     <button onClick=${()=>setStep('list')} className="mt-3 text-sm text-amber-200/80">${t('more')}</button></div>`}
+  </div></div>`;
+ const infoModal=info&&html`<div className="fixed inset-0 z-40 flex items-center justify-center p-4 bg-black/40" onClick=${()=>setInfo(false)}>
+  <div onClick=${e=>e.stopPropagation()} className="glass text-amber-50 rounded-3xl p-6 w-full max-w-sm">
+   <div className="flex justify-between items-center mb-3"><b className="text-lg">${t('info')}</b><button onClick=${()=>setInfo(false)}>✕</button></div>
+   ${SHOP.hours.map(h=>html`<div key=${h[0]} className="flex justify-between py-1 text-sm border-b border-white/10"><span>${lang==='en'?h[1]:h[0]}</span><span>${lang==='en'?h[3]:h[2]}</span></div>`)}
+   <div className="mt-3 text-sm">📍 ${SHOP.address}</div>
+   <a href=${SHOP.mapsUrl} target="_blank" rel="noopener" className="mt-4 block text-center py-3 rounded-2xl bg-amber-400 text-stone-900 font-bold">${t('maps')}</a></div></div>`;
+ return html`<div className="relative w-full h-full">
+  <div ref=${host} className="absolute inset-0"></div>
+  <div ref=${tip} className="fixed left-0 top-0 z-20 pointer-events-none hidden px-2 py-1 rounded-lg text-xs text-amber-50 glass"></div>
+  <div className="absolute left-4 pointer-events-none" style=${{top:'calc(1rem + env(safe-area-inset-top,0px))'}}>
+   <div className="text-3xl font-bold text-amber-200 tracking-wide" style=${{fontFamily:'Georgia,serif'}}>${SHOP.name}</div>
+   <div className="text-xs md:text-sm text-amber-50/80 mt-1 max-w-[200px] md:max-w-xs">${lang==='en'?SHOP.sloganEn:SHOP.slogan}</div></div>
+  <div className="absolute right-3 flex flex-col items-end gap-2" style=${{top:'calc(1rem + env(safe-area-inset-top,0px))'}}>
+   <button onClick=${()=>setLang(lang==='zh'?'en':'zh')} className="glass text-amber-50 text-sm px-3 py-2 rounded-xl font-semibold">🌐 ${t('lang')}</button>
+   <button onClick=${openList} className="bg-gradient-to-r from-amber-500 to-orange-500 text-stone-900 text-sm font-bold px-3 py-2 rounded-xl whitespace-nowrap">${t('cta')}</button>
+   <button onClick=${()=>setCorp(true)} className="bg-amber-400 text-stone-900 text-sm font-semibold px-3 py-2 rounded-xl">${t('corp')}</button>
+   <button onClick=${()=>setInfo(true)} className="glass text-amber-50 text-sm px-3 py-2 rounded-xl">${t('hoursBtn')}</button>
+   <button onClick=${()=>{setOpen(true);setStep('list')}} className="glass text-amber-50 text-sm px-3 py-2 rounded-xl">${t('sched')}</button>
+   ${order&&html`<button onClick=${()=>{setOpen(true);setStep('pay')}} className="bg-amber-400 text-stone-900 text-sm font-semibold px-3 py-2 rounded-xl">${t('pend')}</button>`}</div>
+  <div className="absolute inset-x-0 flex justify-center px-2" style=${{bottom:'calc(1rem + env(safe-area-inset-bottom,0px))'}}>
+   <div className="glass rounded-2xl p-1.5 flex items-center gap-1 overflow-x-auto max-w-full">
+    ${vb('ext',t('v1'))}${vb('shop',t('v2'))}${vb('bench',t('v3'))}
+    <span className="w-px h-6 bg-white/20 mx-1"></span>
+    <button onClick=${toggleWx} className="px-3 py-2 rounded-xl text-sm text-amber-50 hover:bg-white/10" title=${t('wx')}>${wx==='sun'?'☀️':'🌧️'}</button>
+    <button data-mus="1" onClick=${toggleMus} className=${"px-3 py-2 rounded-xl text-sm whitespace-nowrap "+(mus?"bg-amber-400 text-stone-900 font-semibold":"text-amber-50 hover:bg-white/10")}>🎵 ${t('mu')} ${mus?'ON':'OFF'}</button></div></div>
+  ${corp&&html`<div className="fixed inset-0 z-40 flex items-center justify-center p-4 bg-black/40" onClick=${()=>setCorp(false)}>
+  <div onClick=${e=>e.stopPropagation()} className="glass text-amber-50 rounded-3xl p-5 w-full max-w-md max-h-[90vh] overflow-y-auto">
+   <div className="flex justify-between items-center mb-2"><b className="text-lg">${t('cTitle')}</b><button onClick=${()=>setCorp(false)}>✕</button></div>
+   <div className="text-sm text-amber-100/80">${t('cDesc')}</div>
+   <ul className="text-sm mt-2 space-y-1">${t('cPts').map(p=>html`<li key=${p}>✔ ${p}</li>`)}</ul>
+   <input className=${ic} placeholder=${t('cCo')} value=${cf.co} onChange=${e=>setCf({...cf,co:e.target.value})}/>
+   <select className=${ic} value=${cf.ev} onChange=${e=>setCf({...cf,ev:+e.target.value})}>${t('cEvs').map((o,i)=>html`<option key=${i} value=${i} className="text-stone-900">${o}</option>`)}</select>
+   <input className=${ic} type="number" inputMode="numeric" min="1" placeholder=${t('cN')} value=${cf.n} onChange=${e=>setCf({...cf,n:e.target.value})}/>
+   <input className=${ic} type="date" style=${{colorScheme:'dark'}} value=${cf.d} min=${new Date().toISOString().slice(0,10)} onChange=${e=>setCf({...cf,d:e.target.value})}/>
+   <textarea className=${ic} rows="3" placeholder=${t('cNote')} value=${cf.note} onChange=${e=>setCf({...cf,note:e.target.value})}></textarea>
+   <button onClick=${sendCorp} className="mt-3 w-full py-3 rounded-2xl bg-green-500 text-white font-bold">${t('cSend')}</button></div></div>`}${bub&&html`<div className="absolute inset-x-0 text-center pointer-events-none" style=${{bottom:'calc(5.5rem + env(safe-area-inset-bottom,0px))'}}><span className="glass text-amber-50 px-4 py-2 rounded-2xl text-sm">${bub}</span></div>`}${sheet}${infoModal}</div>`}
+ReactDOM.createRoot(document.getElementById('root')).render(html`<${App}/>`);
+</script>
+</body>
+</html>
